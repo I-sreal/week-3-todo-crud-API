@@ -1,10 +1,18 @@
+require("dotenv").config();
+
 const express = require('express');
 const app = express();
+const PORT = process.env.PORT;
+
+
 app.use(express.json()); // Parse JSON bodies
 
 let todos = [
   { id: 1, task: 'Learn Node.js', completed: false },
-  { id: 2, task: 'Build CRUD API', completed: false },
+  { id: 2, task: 'Build CRUD API', completed: true },
+  { id: 3, task: 'Build CRUD API', completed: false },
+  { id: 4, task: 'Build CRUD API', completed: true },
+  { id: 5, task: 'Build CRUD API', completed: false },
 ];
 
 // GET All – Read
@@ -12,11 +20,46 @@ app.get('/todos', (req, res) => {
   res.status(200).json(todos); // Send array as JSON
 });
 
+// GET single – Read
+app.get('/todos/:id', (req, res) => {
+  const todoid = parseInt(req.params.id); 
+
+  const todo = todos.find(t => t.id === todoid); 
+
+  if (!todo) {
+    return res.status(404).json({ message: "Todo not found" });
+  }
+
+  res.status(200).json(todo); // Send array as JSON
+});
+
 // POST New – Create
 app.post('/todos', (req, res) => {
-  const newTodo = { id: todos.length + 1, ...req.body }; // Auto-ID
+  const { task, completed } = req.body;
+
+  // Validate task
+  if (!task || task.trim() === '') {
+    return res.status(400).json({
+      error: 'Task is required'
+    });
+  }
+
+  // Validate completed (must be boolean if provided)
+  if (completed !== undefined && typeof completed !== 'boolean') {
+    return res.status(400).json({
+      error: 'Completed must be true or false'
+    });
+  }
+
+  const newTodo = {
+    id: todos.length + 1,
+    task,
+    completed: completed ?? false // default to false if not provided
+  };
+
   todos.push(newTodo);
-  res.status(201).json(newTodo); // Echo back
+
+  res.status(201).json(newTodo);
 });
 
 // PATCH Update – Partial
@@ -38,7 +81,7 @@ app.delete('/todos/:id', (req, res) => {
 });
 
 app.get('/todos/completed', (req, res) => {
-  const completed = todos.filter((t) => t.completed);
+  const completed = todos.filter(t => t.completed);
   res.json(completed); // Custom Read!
 });
 
@@ -46,5 +89,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error!' });
 });
 
-const PORT = 3002;
-app.listen(PORT, () => console.log(`Server on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Server running on ${PORT}`);
+});
